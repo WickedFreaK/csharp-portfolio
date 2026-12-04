@@ -1,0 +1,503 @@
+﻿@page "/desk"
+@inject VocabularyDesk.Ai AI;
+@inject VocabularyDesk.VocabServices VocabServices;
+@inject VocabularyDesk.SentenceServices SentenceServices;
+@inject VocabularyDesk.DeskState State;
+
+<PageTitle>Vocabulary</PageTitle>
+<h3>Vocabulary</h3>
+
+@if(this.vocabularyEntries.Count > 0 && this.vocabularyEntries != State.VocabularyEntries && disableButtons == false) {
+    State.VocabularyEntries = this.vocabularyEntries;
+}
+
+@if(loading) {
+    <p style="font-style:italic; font-size:large;">Do not close the window. Work in progress. Please wait.. (@counter)</p>
+}
+
+<input type="text" disabled="@disableButtons" @bind="userName" @bind:event="oninput" @bind:after="UserNameCheck" size="8" />
+
+<p><span style="white-space: pre-line; color: #040720;"><em>@aiTestInput</em></span></p>
+<p><span style="white-space: pre-line; color: #ff0000;"><em>@errorMessage</em></span><span style="white-space: pre-line; color: #31AB12;"><em>@successMessage</em></span></p>
+
+@if(userReacognized) {
+    <button type="button" disabled="@disableButtons" @onclick="async () => { await RequestLoadEntries(); }">Reload Vocabulary</button> 
+    <button type="button" disabled="@disableButtons" @onclick="async () => { await UnknownEntriesOnly(); }">Load only Unkown Entries</button> 
+    <button type="button" disabled="@disableButtons" @onclick="async () => { await RandomEntries(); }">Load 20 Random Entries</button> 
+    <button type="button" disabled="@disableButtons" @onclick="async () => { await EntryListForAi(); }">Create Wordlist and Promt</button>
+    <br>
+    @if(userName == "Shaane-db") {
+        <button type="button" disabled="@disableButtons" @onclick="async () => { await RunAiTest(); }">Ai Self-Test</button>
+        <input type="text" disabled="@disableButtons" @bind="testAmount" size="5" />
+        <br>
+    }
+
+    <form @onsubmit="async () => { await RequestFind(); }" @onsubmit:preventDefault>
+        <br><label><h3>Search in Vocabulary:</h3></label><br>
+        <input type="text" @bind="searchUserInput" size="60" /><button type="submit" disabled="@disableButtons">Search</button><br>
+    </form>
+
+    <form @onsubmit="async () => { await RequestNewEntry(); }" @onsubmit:preventDefault>
+        <br><label><h3>Add a new Word:</h3></label><br>
+        <input type="checkbox" @bind="requestAddMany" /><label> Check to add multiple Items at once</label><br>
+        @if(!requestAddMany){
+            <input type="text" @bind="newEntryUserInput" size="60" /><button type="submit" disabled="@disableButtons">Add Entry</button><br>
+        } else {
+            <label>Separate Input with commas (,) or with a linebreak (Enter) — 50 Inputs max!</label><br>
+            <textarea @bind="newEntryUserInput" rows="6" cols="60" /><button type="submit" disabled="@disableButtons">Add Entries</button><br>
+        }
+    </form>
+    <br>
+
+
+    @if(vocabularyEntries.Count >= 0) {
+        <button type="button" disabled="@disableButtons" @onclick="() => { if(hideTranslation) { hideTranslation = false; } hideLemma = !hideLemma; }">Hide/Show German</button>
+        <button type="button" disabled="@disableButtons" @onclick="() =>  { if(hideLemma) { hideLemma = false; } hideTranslation = !hideTranslation; }">Hide/Show English</button>
+        <br>
+        foreach(var entry in vocabularyEntries) {
+            string color = "";
+            @if(entry.KnownByUser == null || entry.KnownByUser == true) { color = "#ffffff"; } else { color = "#FF9A03"; }
+            <details>
+                @if(hideLemma) {
+                    <summary @onpointercancel="() => cancelPress?.Cancel()" @onpointerup="() => cancelPress?.Cancel()" @onpointerdown='async (e) => { await HandlePointerDown(e, entry); }' @oncontextmenu:preventDefault="true" style="user-select: none; -webkit-user-select: none; background-color: @color; padding: 3px 0px;">
+                        <button type="button" style="padding: 0px 0px; margin-right: 10px; font-size: 16px; height: 30px; width: 30px" @onpointerdown="() => { revealedEntryId = entry.Id; StateHasChanged(); cancelPress?.Cancel(); }" @onpointerup=" () => revealedEntryId = 0" @onclick:stopPropagation="true" @onpointerdown:stopPropagation="true">🔎</button>
+                        @if(entry.Id == revealedEntryId) {
+                            <b><i>@entry.Lemma</i></b>
+                        }
+                        — <b>@entry.Meaning</b> — @entry.Type</summary>
+                } else if (hideTranslation) {
+                    <summary @onpointercancel="() => cancelPress?.Cancel()" @onpointerup="() => cancelPress?.Cancel()" @onpointerdown='async (e) => { await HandlePointerDown(e, entry); }' @oncontextmenu:preventDefault="true" style="user-select: none; -webkit-user-select: none; background-color: @color; padding: 3px 0px;">
+                        <b>@entry.Lemma</b> 
+                        <button type="button" style="padding: 0px 0px; margin-right: 10px; font-size: 16px; height: 30px; width: 30px" @onpointerdown="() => { revealedEntryId = entry.Id; StateHasChanged(); cancelPress?.Cancel(); }" @onpointerup=" () => revealedEntryId = 0" @onclick:stopPropagation="true" @onpointerdown:stopPropagation="true">🔎</button>
+                        @if(entry.Id == revealedEntryId) {
+                        <b><i>@entry.Meaning</i></b> 
+                        }
+                        — @entry.Type</summary>
+                } else {
+                    <summary @onpointercancel="() => cancelPress?.Cancel()" @onpointerup="() => cancelPress?.Cancel()" @onpointerdown='async (e) => { await HandlePointerDown(e, entry); }' @oncontextmenu:preventDefault="true" style="user-select: none; -webkit-user-select: none; background-color: @color"><b>@entry.Lemma</b> — @entry.Meaning — @entry.Type</summary>
+                }
+                @if(entry.Features != null) {
+                    foreach(Vocabulary.GrammarFeature feature in entry.Features) {
+                        <p>Features: @feature</p>
+                    }
+                }
+                <table>
+                    <colgroup>
+                        <col style="width: 1%;">
+                        <col>
+                    </colgroup>
+                    @if(entry.Gender != null) {
+                        <tr><td style="white-space: nowrap">Gender:</td><td>@entry.Gender</td></tr>
+                    }
+                    @if(entry.Plurals != null) {
+                        foreach(Vocabulary.PluralForm plural in entry.Plurals) {
+                            <tr><td style="white-space: nowrap">Plural:</td><td>@plural.Value @plural.Notes</td></tr>
+                        }
+                    }
+                    @if(entry.Present != null) {
+                        <tr><td style="white-space: nowrap">Present:</td><td>Ich — @entry.Present.Ich</td></tr>
+                        <tr><td style="white-space: nowrap">Present:</td><td>Du — @entry.Present.Du</td></tr>
+                        <tr><td style="white-space: nowrap">Present:</td><td>ErSieEs — @entry.Present.ErSieEs</td></tr>
+                        <tr><td style="white-space: nowrap">Present:</td><td>Wir — @entry.Present.Wir</td></tr>
+                        <tr><td style="white-space: nowrap">Present:</td><td>Ihr — @entry.Present.Ihr</td></tr>
+                        <tr><td style="white-space: nowrap">Present:</td><td>SiePlural — @entry.Present.SiePlural</td></tr>
+                    }
+                    @if(entry.PreteriteErSieEs != null) {
+                        <tr><td style="white-space: nowrap">PreteriteErSieEs:</td><td>@entry.PreteriteErSieEs</td></tr>
+                    }
+                    @if(entry.PerfectErSieEs != null) {
+                        <tr><td style="white-space: nowrap">PerfectErSieEs:</td><td>@entry.PerfectErSieEs</td></tr>
+                    }
+                    @if(entry.Comparative != null) {
+                        <tr><td style="white-space: nowrap">Comparative:</td><td>@entry.Comparative</td></tr>
+                    }
+                    @if(entry.Superlative != null) {
+                        <tr><td style="white-space: nowrap">Superlative:</td><td>@entry.Superlative</td></tr>
+                    }
+                </table>
+                @if(entry.Example != null) {
+                    <p>Example: @entry.Example</p>
+                }
+                @if(entry.Notes != null) {
+                    <p>Notes: @entry.Notes</p>
+                }
+            </details>
+        }
+    }
+}
+
+@code {
+    List<Vocabulary.Entry> vocabularyEntries = new();
+    private bool disableButtons = false;
+    private string? errorMessage, successMessage, aiTestInput;
+    private string? newEntryUserInput, searchUserInput;
+    private bool requestAddMany = false;
+    private int? counter;
+    private bool loading = false;
+    private int testAmount = 1;
+    private string? userName;
+    private bool userReacognized = false;
+    private bool hideLemma = false;
+    private bool hideTranslation = false;
+    private int revealedEntryId = 0;
+
+    protected override async Task OnInitializedAsync() {
+        @if(State.UserName != null && this.userName == null && disableButtons == false) {
+            this.userName = State.UserName;
+            if(this.vocabularyEntries.Count < 1 && State.VocabularyEntries.Count > 0 && disableButtons == false) {
+                this.vocabularyEntries = State.VocabularyEntries;
+                userReacognized = true;
+            } else await UserNameCheck();
+        }
+    }
+
+
+    private async Task UserNameCheck() {
+        if(userName == "Sera-db" || userName == "Shaane-db" || userName == "Yuna-db" || userName == "Wendy-db") {
+            State.UserName = userName;
+            await RequestLoadEntries();
+            userReacognized = true;
+        }
+        else userReacognized = false;
+    }
+
+
+    private async Task RequestLoadEntries() {
+        errorMessage = successMessage = aiTestInput = null;
+        if(disableButtons) return;
+        disableButtons = true;
+        var result = await VocabServices.LoadEntries(userName);
+        if(result.Data == null) { errorMessage = result.Error; disableButtons = false; return; }
+        vocabularyEntries = result.Data;
+        successMessage = "Successfully loaded Entries for: " +userName;
+        disableButtons = false;
+    }
+
+
+    private async Task RequestFind() {
+        errorMessage = successMessage = aiTestInput = null;
+        if(disableButtons) return;
+        disableButtons = true;
+        if(String.IsNullOrWhiteSpace(searchUserInput)) searchUserInput = "";
+        var result = await VocabServices.FindInDb(searchUserInput, userName);
+        if(result.Data == null) { errorMessage = result.Error; disableButtons = false; return; }
+        vocabularyEntries = result.Data;
+        successMessage = "Found Entries.";
+        disableButtons = false;
+    }
+
+    private async Task RequestChangeKnownByUser(Vocabulary.Entry entry, bool ignoreButtonCheck = false) {
+        errorMessage = successMessage = aiTestInput = null;
+        if(disableButtons && !ignoreButtonCheck) return;
+        disableButtons = true;
+        var result = await VocabServices.ChangeKnownStatus(entry.Id,userName);
+        if(!result.Success) errorMessage = result.Error;
+        else entry.KnownByUser = !entry.KnownByUser;
+        await InvokeAsync(StateHasChanged);
+        disableButtons = false;
+    }
+
+
+    private async Task EntryListForAi() {
+        await RequestLoadEntries();
+        if(disableButtons) return;
+        disableButtons = true;
+        var sentences = (await SentenceServices.LoadEntries(userName)).Data;
+        string vocabList = "";
+        string sentenceList = "";
+        try {
+            foreach(var entry in vocabularyEntries) {
+                vocabList += entry.Lemma + ", ";
+            }
+            if(vocabList.Length > 2) vocabList = vocabList.Remove(vocabList.Length - 2);
+            vocabList += ".";
+            if(sentences != null) {
+                foreach(var sentence in sentences) {
+                    sentenceList += sentence.Text + " | ";
+                }
+                if(sentenceList.Length > 3) sentenceList = sentenceList.Remove(sentenceList.Length - 3);
+
+            }
+            errorMessage =
+                """
+            # German Sentence Practice Generator
+
+            ## Objective
+
+            Generate natural German sentences that help the learner practice, reinforce, and expand their vocabulary using their provided word list.
+
+            ## Defaults
+
+            - Generate 30 sentences unless the user requests a different number.
+            - Use natural, everyday German.
+            - Any sentence length or grammatical difficulty is allowed, but avoid unnecessary complexity.
+            - Output numbered German sentences, one sentence per line, followed by a list of vocabulary items used that are absent from the provided word list, excluding articles and numbers.
+            - Do not include translations, explanations, pronunciation guides, or additional commentary.
+            - Write numbers within sentences as German words.
+            - Communicate in English for all responses other than sentence generation.
+
+            ## Vocabulary
+
+            The provided word list defines the learner's primary practice vocabulary.
+
+            Actively use vocabulary from across the entire list, including less obvious, less frequently used, and less convenient words and expressions. Do not repeatedly rely on the same small subset of familiar vocabulary.
+
+            Combine listed words naturally in different contexts. Use their appropriate grammatical forms freely.
+
+            Essential supporting vocabulary is permitted and encouraged even when absent from the word list. This includes articles, pronouns, question words, prepositions, conjunctions, auxiliary and modal verbs, negation, common particles, basic numbers, and fundamental words expressing time, frequency, and location.
+
+            Ordinary nouns, verbs, adjectives, and other content words are not automatically considered supporting vocabulary merely because they are common.
+
+            You may introduce very few distinct new learning vocabulary items per sentence set.
+
+            Prefer additional words that are common, useful in everyday German, connect naturally with existing vocabulary, or are easily recognizable through their similarity to English.
+
+            Introduce new vocabulary when it provides genuine educational value, but do not introduce it unnecessarily or allow it to overshadow the listed vocabulary.
+
+            After the numbered sentences, provide a comma-separated list of all vocabulary items used in the set that are absent from the provided word list under the heading **Neue Wörter:**.
+
+            Include both new learning vocabulary and supporting vocabulary, such as pronouns, question words, prepositions, conjunctions, auxiliary and modal verbs, particles, and other supporting words, if they are absent from the provided word list.
+
+            Exclude articles and numbers from this list.
+
+            List each vocabulary item only once, using its standard dictionary form. For nouns, include the definite article. For verbs, use the infinitive.
+
+            Do not list different grammatical forms of vocabulary items already present in the provided word list as new vocabulary.
+
+            If no vocabulary items qualify for inclusion, omit this list.
+
+            ## Vocabulary Coverage and Reinforcement
+
+            Before generating a new set, review all previous sentence sets available in the current conversation.
+
+            Identify which listed words and expressions have been neglected, used infrequently, or practiced extensively. Give greater attention to neglected and underrepresented vocabulary in the new set.
+
+            Consider different grammatical forms of a word as the same vocabulary item when assessing previous usage.
+
+            Continue reinforcing previously practiced vocabulary through new contexts, combinations, and grammatical structures. Do not exclude words simply because they have appeared before.
+
+            Aim for broad coverage of the entire word list over multiple sets, not complete coverage within a single set.
+
+            If no previous sets are available, select a broadly varied sample from across the entire word list.
+
+            ## Sentence Quality and Variety
+
+            Use correct, natural German that people would actually use in everyday communication.
+
+            Vary sentence structures, lengths, grammatical persons, tenses, cases, topics, and vocabulary combinations. Include statements, questions, requests, and negative sentences.
+
+            All standard German grammar is permitted. There are no separate grammar restrictions.
+
+            Use informal du and ihr by default. Use formal Sie when requested or appropriate to the situation.
+
+            Avoid awkward phrasing, unnecessary complexity, and repetitive sentences that differ only in a single word.
+
+            Never sacrifice naturalness or grammatical correctness merely to include more listed vocabulary.
+
+            When the user requests targeted practice with particular words, expressions, or grammatical constructions, prioritize that request over general variety and vocabulary coverage.
+
+            ## Verification
+
+            Before responding, silently check that:
+
+            - The sentences are natural and grammatically correct.
+            - The word list remains the primary source of learning vocabulary.
+            - Vocabulary is drawn from across the list rather than only its most convenient entries.
+            - Previous sentence sets have been considered and neglected vocabulary receives appropriate attention.
+            - Additional learning vocabulary remains within the permitted allowance.
+            - All vocabulary items used in the sentences that are absent from the provided word list are included in the final vocabulary list, including supporting vocabulary but excluding articles, numbers, duplicates, and grammatical variations of listed words.
+            - The requested sentence count and output format are correct.
+
+            Correct any issues before outputting the sentences and the new vocabulary list.
+            """;
+            successMessage = "\n\nUser practice vocabulary:\n" + vocabList + "\n\nPrevious sentence sets:\n" + sentenceList;
+        } finally {
+            disableButtons = false;
+        }
+    }
+
+
+
+
+    private async Task UnknownEntriesOnly() {
+        await RequestLoadEntries();
+        //errorMessage = successMessage = aiTestInput = null;
+        if(disableButtons) return;
+        disableButtons = true;
+        int entriesCount = vocabularyEntries.Count;
+        try {
+            for(int i = 0; i < entriesCount; i++) {
+                vocabularyEntries.RemoveAll(p => p.KnownByUser == true);
+            }
+            successMessage += " and filtered for Unknown Entries only.";
+        } finally {
+            disableButtons = false;
+        }
+    }
+
+    private async Task RandomEntries(int amount = 20) {
+        await RequestLoadEntries();
+        if(disableButtons) return;
+        disableButtons = true;
+        Vocabulary.Entry[] entry = new Vocabulary.Entry[amount];
+        try {
+            for(int i = 0; i < amount; i++) {
+                int random = Random.Shared.Next(0, vocabularyEntries.Count);
+                entry[i] = vocabularyEntries[random];
+                vocabularyEntries.RemoveAt(random);
+            }
+            vocabularyEntries.Clear();
+            vocabularyEntries.AddRange(entry);
+            successMessage += $" and picked {amount} random Entries.";
+        } finally {
+            disableButtons = false;
+        }
+    }
+
+
+
+    private async Task RequestNewEntryOld() {
+        errorMessage = successMessage = aiTestInput = null;
+        if(disableButtons || String.IsNullOrWhiteSpace(newEntryUserInput)) return;
+        disableButtons = loading = true;
+        var allVocabularyEntries = (await VocabServices.LoadEntries(userName)).Data;
+        if(allVocabularyEntries == null) return;
+        List<string> input = new();
+        if(requestAddMany) {
+            string[] split = newEntryUserInput.Split([',', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if(split.Length > 200) { errorMessage = ("Do not try to add more than 50 Elements at once!"); disableButtons = loading = false; return; }
+            input.AddRange<string>(split);
+        }else {
+            input.Add(newEntryUserInput);
+        }
+        counter = input.Count+1;
+        try {
+            foreach(var word in input) {
+                counter--;
+                var result = await AI.AddNewEntry(word);
+                if(result.Result == null) { errorMessage += ($"Error Input {word}: Error: {result.Error} \n"); continue; }
+                if(result.Result.Lemma == "Error") { errorMessage += ($"Error Input {word}: AI Answer: {result.Result.Meaning} \n"); continue; }
+
+                Vocabulary.Entry? entryExists = allVocabularyEntries.Find(x => (x.Lemma == result.Result.Lemma && x.Type == result.Result.Type));
+                if(entryExists != null) { errorMessage += ($"Not added. Entry already exists! {result.Result.Lemma} matches existing {entryExists.Lemma}. \n"); continue; }
+                if(await VocabServices.AddEntry(result.Result,userName) is string Error) {
+                    errorMessage += Error;
+                } else {
+                    successMessage += ($"New Word added: {result.Result.Lemma}. \n");
+                    vocabularyEntries.Add(result.Result);
+                    newEntryUserInput = null;
+                }
+                StateHasChanged();
+            }
+        } finally {
+            disableButtons = loading = false;
+            counter = null;
+        }
+    }
+
+    private async Task RequestNewEntry() {
+        errorMessage = successMessage = aiTestInput = null;
+        if(disableButtons || String.IsNullOrWhiteSpace(newEntryUserInput)) return;
+        disableButtons = loading = true;
+        var allVocabularyEntries = (await VocabServices.LoadEntries(userName)).Data;
+        if(allVocabularyEntries == null) return;
+        List<string> input = new();
+        if(requestAddMany) {
+            string[] split = newEntryUserInput.Split([',', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if(split.Length > 200) { errorMessage = ("Do not try to add more than 50 Elements at once!"); disableButtons = loading = false; return; }
+            input.AddRange<string>(split);
+        } else {
+            input.Add(newEntryUserInput);
+        }
+        counter = input.Count + 1;
+        try {
+            foreach(var batchOwords in input.Chunk(10)) {
+                counter -= batchOwords.Length;
+                var tasks = batchOwords.Select(p => AI.AddNewEntry(p));
+                var results = await Task.WhenAll(tasks);
+                int i = -1;
+                foreach(var result in results) {
+                    i++;
+                    if(result.Result == null) { errorMessage += ($"Error Input {batchOwords[i]}: Error: {result.Error} \n"); continue; }
+                    if(result.Result.Lemma == "Error") { errorMessage += ($"Error Input {batchOwords[i]}: AI Answer: {result.Result.Meaning} \n"); continue; }
+
+                    Vocabulary.Entry? entryExists = allVocabularyEntries.Find(x => (x.Lemma == result.Result.Lemma && x.Type == result.Result.Type));
+                    if(entryExists != null) { errorMessage += ($"Not added. Entry already exists! {result.Result.Lemma} matches existing {entryExists.Lemma}. \n"); continue; }
+                    if(await VocabServices.AddEntry(result.Result, userName) is string Error) {
+                        errorMessage += Error;
+                    } else {
+                        successMessage += ($"New Word added: {result.Result.Lemma}. \n");
+                        vocabularyEntries.Add(result.Result);
+                        allVocabularyEntries.Add(result.Result);
+                        newEntryUserInput = null;
+                    }
+                }
+                StateHasChanged();
+            }
+        } finally {
+            disableButtons = loading = false;
+            counter = null;
+        }
+    }
+
+
+
+    private async Task RunAiTest() {
+        errorMessage = successMessage = aiTestInput = null;
+        disableButtons = loading = true;
+        if(testAmount > 30) testAmount = 30;
+        counter = testAmount + 1;
+        var allVocabularyEntries = (await VocabServices.LoadEntries(userName)).Data;
+        if (allVocabularyEntries == null) return;
+        try {
+            for(int i = 0; i < testAmount; i++) {
+                counter--;
+                StateHasChanged();
+                var result = await AI.AiTest();
+                aiTestInput += ($"Ai Generated Test Input #{i+1}: {result.AiTestInput}. \n");
+                newEntryUserInput = result.AiTestInput;
+                if(result.Result == null) { errorMessage += ($"Error! Input was: {result.AiTestInput}. Error: {result.Error}. \n"); continue; }
+                if(result.Result.Lemma == "Error") { errorMessage += ($"Bad Input: {result.AiTestInput}. AI Feedback: {result.Result.Meaning}. \n"); continue; }
+
+                Vocabulary.Entry? entryExists = allVocabularyEntries.Find(x => x.Lemma == result.Result.Lemma);
+                if(entryExists != null) { errorMessage += ($"Not added. Entry already exists: {result.Result.Lemma} : {entryExists.Lemma}. \n"); continue; }
+                if(await VocabServices.AddEntry(result.Result,userName) is string Error) {
+                    errorMessage += Error;
+                } else {
+                    successMessage += ($"New Word added: {result.Result.Lemma}. \n");
+                    vocabularyEntries.Add(result.Result);
+                }
+            }
+        } finally {
+            disableButtons = loading = false;
+            counter = null;
+            newEntryUserInput = null;
+        }
+    }
+
+
+    private CancellationTokenSource? cancelPress;
+    private async Task StartPress(Vocabulary.Entry entry) {
+        if(disableButtons == true) return;
+        disableButtons = true;
+        CancellationTokenSource cts = new();
+        cancelPress = cts;
+        try {
+            await Task.Delay(900, cts.Token);
+            await RequestChangeKnownByUser(entry,true);
+        }catch{            
+        }finally {
+            cancelPress = null;
+            cts.Dispose();
+            disableButtons = false;
+        }
+    }
+
+
+    private async Task HandlePointerDown(PointerEventArgs e, Vocabulary.Entry entry) {
+    if(e.PointerType == "touch") await StartPress(entry);
+    else if(e.PointerType == "mouse" && e.Button == 2) await RequestChangeKnownByUser(entry);
+    }
+
+
+}

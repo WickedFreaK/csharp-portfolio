@@ -1,0 +1,712 @@
+﻿@page "/"
+
+<PageTitle>Home - VocabularyDesk</PageTitle>
+
+<div class="container py-4" style="max-width: 950px;" lang="@language">
+
+    <!-- LANGUAGE SELECTION -->
+
+    <div class="d-flex flex-column align-items-start gap-1 mb-4">
+        <label for="languageSelect" class="form-label mb-0">
+            <b>Language / 언어</b>
+        </label>
+
+        <select id="languageSelect"
+                class="form-select w-auto"
+                @bind="language">
+            <option value="en">English</option>
+            <option value="ko">한국어</option>
+        </select>
+    </div>
+
+
+    @if(language == "en") {
+        <!-- ENGLISH VERSION -->
+
+        <section class="mb-5">
+            <h1>Welcome to VocabularyDesk</h1>
+
+            <p class="lead mt-3">
+                Collect German words, practice with sentences,
+                and keep track of what you've learned.
+            </p>
+
+            <p>
+                VocabularyDesk is your personal German learning collection.
+                Save useful words and sentences so you can look them up
+                and practice them again whenever you need.
+            </p>
+
+            <div class="d-flex flex-wrap gap-2 mt-4">
+                <a href="/desk" class="btn btn-primary">
+                    Vocabulary
+                </a>
+
+                <a href="/sentences" class="btn btn-outline-primary">
+                    Sentences
+                </a>
+            </div>
+        </section>
+
+
+        <!-- GETTING STARTED -->
+
+        <section class="mb-5">
+            <h2 class="h4">Getting Started</h2>
+
+            <p>
+                Open the Vocabulary or Sentences page and enter
+                your assigned profile name in the small text field
+                at the top.
+            </p>
+
+            <p>
+                Your saved collection will load automatically.
+                Each profile has its own words, sentences,
+                and learning progress.
+            </p>
+        </section>
+
+
+        <!-- VOCABULARY -->
+
+        <section class="mb-5">
+            <h2 class="h4">1. Collect New Words</h2>
+
+            <p>
+                Open <strong>Vocabulary</strong> to save German
+                words and expressions you want to learn.
+            </p>
+
+            <p>
+                You don't need to know the correct dictionary form.
+                For example, you can enter <strong>fährt</strong>,
+                and the AI will try to recognize the basic word
+                <strong>fahren</strong>.
+            </p>
+
+            <div class="card mb-3">
+                <div class="card-body">
+
+                    <h3 class="h6">What information will you get?</h3>
+
+                    <ul class="mb-0">
+                        <li class="mb-2">
+                            <strong>Words for people and things:</strong>
+                            Their meaning, whether they use
+                            der, die, or das, and how they change
+                            when talking about more than one.
+                            <br />
+                            Example: das Haus → die Häuser
+                        </li>
+
+                        <li class="mb-2">
+                            <strong>Action words:</strong>
+                            How they change depending on who
+                            is doing something, and how to talk
+                            about something that happened earlier.
+                            <br />
+                            Example: ich fahre, du fährst,
+                            ich bin gefahren
+                        </li>
+
+                        <li>
+                            <strong>Describing words:</strong>
+                            How to compare things when possible.
+                            <br />
+                            Example: gut → besser → am besten
+                        </li>
+                    </ul>
+
+                </div>
+            </div>
+
+            <p>
+                Each entry also includes an example sentence.
+                Some words have extra notes to explain important
+                details or unusual usage.
+            </p>
+
+            <h3 class="h6 mt-4">Adding several words</h3>
+
+            <p>
+                Select <strong>Check to add multiple Items at once</strong>
+                to add a list of words.
+                Separate them with commas or put each word
+                on a new line.
+            </p>
+
+            <p class="text-muted">
+                The AI processes the words in groups.
+                Larger lists take longer, so keep the page
+                open until everything is finished.
+            </p>
+        </section>
+
+
+        <!-- SENTENCE PRACTICE -->
+
+        <section class="mb-5">
+            <h2 class="h4">2. Create Your Own Sentence Practice</h2>
+
+            <p>
+                Practicing sentences helps you learn how
+                German words work together.
+            </p>
+
+            <p>
+                VocabularyDesk can prepare a personalized
+                request for an AI chat using the words
+                you've already collected.
+            </p>
+
+            <div class="card mb-3">
+                <div class="card-body">
+
+                    <h3 class="h5 mb-3">How to do it</h3>
+
+                    <ol class="mb-0">
+                        <li class="mb-3">
+                            Open <strong>Vocabulary</strong>
+                            and load your collection.
+                        </li>
+
+                        <li class="mb-3">
+                            Click <strong>Create Wordlist and Promt</strong>.
+                            This prepares instructions with your vocabulary
+                            and previously saved practice sentences.
+                        </li>
+
+                        <li class="mb-3">
+                            Copy the prepared text into an AI chat,
+                            such as ChatGPT.
+                        </li>
+
+                        <li class="mb-3">
+                            The AI can now generate German sentences
+                            using words from your collection.
+                        </li>
+
+                        <li>
+                            Copy the generated German sentences,
+                            open <strong>Sentences</strong>,
+                            and paste them into the box for
+                            adding multiple sentences.
+                            Put one sentence on each line.
+                        </li>
+                    </ol>
+
+                </div>
+            </div>
+
+            <p>
+                The goal is to practice familiar vocabulary
+                in different situations instead of
+                always repeating the same examples.
+            </p>
+        </section>
+
+
+        <!-- SAVED SENTENCES -->
+
+        <section class="mb-5">
+            <h2 class="h4">3. Save and Understand Your Sentences</h2>
+
+            <p>
+                The <strong>Sentences</strong> page is mainly
+                for saving the sentences you practiced,
+                especially those generated in your AI chat.
+            </p>
+
+            <p>
+                When you save a German sentence,
+                VocabularyDesk adds an English translation
+                and, when useful, a short explanation.
+            </p>
+
+            <div class="card mb-3">
+                <div class="card-body">
+
+                    <p class="fw-semibold mb-2">Example</p>
+
+                    <p class="mb-2">
+                        <strong>
+                            Ich freue mich auf das Wochenende.
+                        </strong>
+                    </p>
+
+                    <p class="mb-2">
+                        I'm looking forward to the weekend.
+                    </p>
+
+                    <p class="text-muted mb-0">
+                        Note: "sich freuen auf" is used
+                        when looking forward to something.
+                    </p>
+
+                </div>
+            </div>
+
+            <p>
+                You can return to these sentences later
+                without having to generate them again.
+            </p>
+        </section>
+
+
+        <!-- REVIEW -->
+
+        <section class="mb-5">
+            <h2 class="h4">4. Review What You've Learned</h2>
+
+            <div class="row g-3">
+
+                <div class="col-md-6">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h3 class="h6">Search</h3>
+                            <p class="mb-0">
+                                Find specific words or sentences.
+                                Vocabulary search may also suggest
+                                similar words when your spelling
+                                isn't quite right.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h3 class="h6">Random Practice</h3>
+                            <p class="mb-0">
+                                Click <strong>Load 20 Random Entries</strong>
+                                to practice a different selection
+                                from your collection.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h3 class="h6">Mark Your Progress</h3>
+                            <p>
+                                Right-click a word or sentence
+                                to change whether you know it.
+                            </p>
+                            <p class="mb-0">
+                                <strong>White:</strong> Known<br />
+                                <strong>Orange:</strong> Needs more practice
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h3 class="h6">Focus on Difficult Entries</h3>
+                            <p class="mb-0">
+                                Click <strong>Load only Unknown Entries</strong>
+                                to focus on words and sentences
+                                you've marked for more practice.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <p class="mt-3">
+                Click an entry to see its details.
+                Use <strong>Reload</strong> to return
+                to your full collection.
+            </p>
+        </section>
+
+
+        <!-- IMPORTANT NOTES -->
+
+        <section class="mb-5">
+            <h2 class="h4">Good to Know</h2>
+
+            <p>
+                <strong>AI can make mistakes.</strong>
+                If a translation or grammar explanation
+                seems strange, check it with your teacher
+                or another reliable source.
+            </p>
+
+            <p>
+                <strong>Your saved entries are ready to use.</strong>
+                Once saved, you can read and practice them
+                without using AI again.
+            </p>
+        </section>
+    } else {
+        <!-- KOREAN VERSION -->
+
+        <section class="mb-5">
+            <h1>VocabularyDesk에 오신 걸 환영해요!</h1>
+
+            <p class="lead mt-3">
+                독일어 단어를 모으고, 문장으로 연습하고,
+                얼마나 익혔는지 확인할 수 있는 공간이에요.
+            </p>
+
+            <p>
+                배우고 싶은 단어나 문장을 저장해 두세요.
+                나중에 뜻이 기억나지 않거나 다시 연습하고 싶을 때
+                언제든 찾아볼 수 있어요.
+            </p>
+
+            <div class="d-flex flex-wrap gap-2 mt-4">
+                <a href="/desk" class="btn btn-primary">
+                    Vocabulary (단어)
+                </a>
+
+                <a href="/sentences" class="btn btn-outline-primary">
+                    Sentences (문장)
+                </a>
+            </div>
+        </section>
+
+
+        <!-- GETTING STARTED -->
+
+        <section class="mb-5">
+            <h2 class="h4">시작하는 방법</h2>
+
+            <p>
+                Vocabulary나 Sentences 페이지를 열고,
+                위쪽의 작은 입력칸에 안내받은 프로필 이름을 입력하세요.
+            </p>
+
+            <p>
+                그러면 저장해 둔 단어나 문장이 자동으로 나타나요.
+                프로필마다 단어 목록, 문장 목록,
+                학습 표시가 따로 저장돼요.
+            </p>
+        </section>
+
+
+        <!-- VOCABULARY -->
+
+        <section class="mb-5">
+            <h2 class="h4">1. 새로운 단어 모으기</h2>
+
+            <p>
+                <strong>Vocabulary</strong> 페이지에서
+                배우고 싶은 독일어 단어나 표현을 추가할 수 있어요.
+            </p>
+
+            <p>
+                꼭 사전에 나오는 기본형을 입력할 필요는 없어요.
+                예를 들어 <strong>fährt</strong>를 입력하면,
+                AI가 기본형인 <strong>fahren</strong>을 찾아서
+                정리해 줘요.
+            </p>
+
+            <div class="card mb-3">
+                <div class="card-body">
+
+                    <h3 class="h6">어떤 정보를 볼 수 있나요?</h3>
+
+                    <ul class="mb-0">
+                        <li class="mb-2">
+                            <strong>사람이나 사물의 이름을 나타내는 단어:</strong>
+                            영어 뜻과 함께 der, die, das 중
+                            어떤 것을 쓰는지 알려줘요.
+                            하나가 아니라 여러 개일 때
+                            단어가 어떻게 바뀌는지도 볼 수 있어요.
+                            <br />
+                            예: das Haus → die Häuser
+                        </li>
+
+                        <li class="mb-2">
+                            <strong>행동을 나타내는 단어:</strong>
+                            누가 행동하는지에 따라 단어가
+                            어떻게 바뀌는지 보여줘요.
+                            과거에 일어난 일을 말할 때
+                            사용하는 형태도 확인할 수 있어요.
+                            <br />
+                            예: ich fahre, du fährst,
+                            ich bin gefahren
+                        </li>
+
+                        <li>
+                            <strong>특징이나 상태를 설명하는 단어:</strong>
+                            두 가지를 비교하거나
+                            '가장 ~하다'라고 말할 때
+                            어떻게 바뀌는지 볼 수 있어요.
+                            <br />
+                            예: gut → besser → am besten
+                        </li>
+                    </ul>
+
+                </div>
+            </div>
+
+            <p>
+                각 단어에는 예문도 있어요.
+                특별히 주의할 점이 있는 단어는
+                짧은 설명도 함께 나와요.
+            </p>
+
+            <h3 class="h6 mt-4">여러 단어 한꺼번에 추가하기</h3>
+
+            <p>
+                <strong>Check to add multiple Items at once</strong>를
+                선택하면 여러 단어를 한 번에 입력할 수 있어요.
+                쉼표(,)로 구분하거나 한 줄에 하나씩 적으면 돼요.
+            </p>
+
+            <p class="text-muted">
+                AI가 단어를 여러 개씩 나누어 처리해요.
+                단어가 많으면 시간이 조금 걸릴 수 있으니
+                작업이 끝날 때까지 페이지를 닫지 마세요.
+            </p>
+        </section>
+
+
+        <!-- SENTENCE PRACTICE -->
+
+        <section class="mb-5">
+            <h2 class="h4">2. 내 단어로 문장 연습하기</h2>
+
+            <p>
+                단어의 뜻만 외우는 것보다
+                실제 문장에서 어떻게 쓰이는지 연습하면
+                독일어를 이해하는 데 더 도움이 돼요.
+            </p>
+
+            <p>
+                VocabularyDesk에서는 저장한 단어를 이용해
+                AI에게 연습 문장을 만들어 달라고 할 수 있도록
+                안내문을 준비해 줘요.
+            </p>
+
+            <div class="card mb-3">
+                <div class="card-body">
+
+                    <h3 class="h5 mb-3">이렇게 하면 돼요</h3>
+
+                    <ol class="mb-0">
+                        <li class="mb-3">
+                            <strong>Vocabulary</strong> 페이지를 열고
+                            내 단어 목록을 불러오세요.
+                        </li>
+
+                        <li class="mb-3">
+                            <strong>Create Wordlist and Promt</strong>
+                            버튼을 누르세요.
+                            저장된 단어와 이전에 연습한 문장을 바탕으로
+                            AI에게 보낼 안내문이 준비돼요.
+                        </li>
+
+                        <li class="mb-3">
+                            준비된 내용을 복사해서
+                            ChatGPT 같은 AI 채팅 창에 붙여 넣으세요.
+                        </li>
+
+                        <li class="mb-3">
+                            AI가 내 단어 목록을 참고해서
+                            독일어 연습 문장을 만들어 줘요.
+                        </li>
+
+                        <li>
+                            만들어진 독일어 문장들을 복사한 다음
+                            <strong>Sentences</strong> 페이지로 이동하세요.
+                            여러 문장을 추가하는 옵션을 선택하고
+                            입력칸에 붙여 넣으면 돼요.
+                            <strong>한 줄에 한 문장씩</strong> 넣어 주세요.
+                        </li>
+                    </ol>
+
+                </div>
+            </div>
+
+            <p>
+                이미 배운 단어를 다양한 문장에서 다시 만나면서
+                자연스럽게 복습하는 게 목적이에요.
+                매번 비슷한 문장만 반복하지 않아도 돼요.
+            </p>
+        </section>
+
+
+        <!-- SAVED SENTENCES -->
+
+        <section class="mb-5">
+            <h2 class="h4">3. 연습한 문장 저장하고 이해하기</h2>
+
+            <p>
+                <strong>Sentences</strong> 페이지는
+                연습했던 문장을 모아 두는 곳이에요.
+                특히 AI 채팅에서 만든 문장을
+                복사해서 저장할 때 유용해요.
+            </p>
+
+            <p>
+                독일어 문장을 추가하면
+                VocabularyDesk가 AI를 이용해
+                영어 번역을 만들어 줘요.
+                이해하는 데 도움이 되는 설명이 있으면
+                함께 보여줘요.
+            </p>
+
+            <div class="card mb-3">
+                <div class="card-body">
+
+                    <p class="fw-semibold mb-2">예시</p>
+
+                    <p class="mb-2">
+                        <strong>
+                            Ich freue mich auf das Wochenende.
+                        </strong>
+                    </p>
+
+                    <p class="mb-2">
+                        I'm looking forward to the weekend.
+                    </p>
+
+                    <p class="text-muted mb-0">
+                        설명: "sich freuen auf"는
+                        앞으로 일어날 일을 기대하거나
+                        기다릴 때 사용하는 표현이에요.
+                    </p>
+
+                </div>
+            </div>
+
+            <p>
+                이렇게 저장한 문장은 나중에 다시 볼 수 있어요.
+                매번 AI에게 새로 만들어 달라고 할 필요는 없어요.
+            </p>
+        </section>
+
+
+        <!-- REVIEW -->
+
+        <section class="mb-5">
+            <h2 class="h4">4. 배운 내용 복습하기</h2>
+
+            <div class="row g-3">
+
+                <div class="col-md-6">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h3 class="h6">Search (검색)</h3>
+                            <p class="mb-0">
+                                찾고 싶은 단어나 문장을 검색할 수 있어요.
+                                단어의 철자가 정확히 기억나지 않아도
+                                비슷한 단어를 찾아줄 수 있어요.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h3 class="h6">Random Practice (랜덤 복습)</h3>
+                            <p class="mb-0">
+                                <strong>Load 20 Random Entries</strong>를
+                                누르면 저장된 목록에서
+                                20개를 무작위로 골라 보여줘요.
+                                평소에 잘 보지 않던 단어도
+                                복습할 수 있어요.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h3 class="h6">학습 상태 표시하기</h3>
+
+                            <p>
+                                컴퓨터에서 단어나 문장을
+                                마우스 오른쪽 버튼으로 클릭하면
+                                아는지 모르는지 표시를 바꿀 수 있어요.
+                            </p>
+
+                            <p class="mb-0">
+                                <strong>흰색:</strong> 알고 있는 내용<br />
+                                <strong>주황색:</strong> 더 연습할 내용
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h3 class="h6">어려운 것만 따로 복습하기</h3>
+
+                            <p class="mb-0">
+                                <strong>Load only Unknown Entries</strong>를
+                                누르면 더 연습해야 한다고
+                                표시한 내용만 볼 수 있어요.
+                                이미 아는 단어는 잠시 제외하고
+                                어려운 것에 집중할 수 있어요.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <p class="mt-3">
+                단어나 문장을 클릭하면 자세한 내용을 볼 수 있어요.
+                <strong>Reload</strong>를 누르면
+                전체 목록을 다시 불러와요.
+            </p>
+        </section>
+
+
+        <!-- IMPORTANT NOTES -->
+
+        <section class="mb-5">
+            <h2 class="h4">알아 두면 좋은 점</h2>
+
+            <p>
+                <strong>AI도 틀릴 수 있어요.</strong>
+                번역이나 독일어 설명이 이상하게 느껴지면
+                선생님이나 믿을 만한 자료로 다시 확인해 보세요.
+            </p>
+
+            <p>
+                <strong>저장한 내용은 AI 없이도 볼 수 있어요.</strong>
+                한 번 저장한 단어나 문장은
+                다시 AI를 사용하지 않아도
+                검색하고 복습할 수 있어요.
+            </p>
+        </section>
+    }
+
+
+    <!-- NAVIGATION BUTTONS -->
+
+    <section class="border-top pt-4">
+        <div class="d-flex flex-wrap gap-2">
+
+            <a href="/desk" class="btn btn-primary">
+                @(language == "ko" ? "단어장 열기" : "Go to Vocabulary")
+            </a>
+
+            <a href="/sentences" class="btn btn-outline-primary">
+                @(language == "ko" ? "문장 목록 열기" : "Go to Sentences")
+            </a>
+
+        </div>
+    </section>
+
+</div>
+
+
+@code {
+    private string language = "en";
+}

@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+  </Folder>
+  <Project Path="IssueDesk.Tests/IssueDesk.Tests.csproj" Id="b9dea39c-6047-474f-8f0e-11de1072e87f" />
+  <Project Path="IssueDesk/IssueDesk.csproj" />
+</Solution>

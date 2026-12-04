@@ -1,0 +1,17 @@
+{
+  "title": "JSON Schema for German Sentence Entry by GPT",
+  "type": "object",
+  "properties": {
+    "Text": {
+      "type": "string"
+    },
+    "Translation": {
+      "type": "string"
+    },
+    "Notes": {
+      "type": [ "string", "null" ]
+    }
+  },
+  "required": [ "Text", "Translation", "Notes" ],
+  "additionalProperties": false
+}

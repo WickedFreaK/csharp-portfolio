@@ -1,0 +1,214 @@
+﻿@page "/sentences"
+@inject VocabularyDesk.Ai AI;
+@inject VocabularyDesk.SentenceServices SentenceServices;
+@inject VocabularyDesk.DeskState State;
+
+<PageTitle>Sentences</PageTitle>
+<h3>Sentences</h3>
+
+@if(this.sentenceEntires.Count > 0 && this.sentenceEntires != State.SentenceEntires && disableButtons == false) {
+    State.SentenceEntires = this.sentenceEntires;
+}
+
+@if(loading) {
+    <p style="font-style:italic; font-size:large;">Do not close the window. Work in progress. Please wait.. (@counter)</p>
+}
+
+<input type="text" disabled="@disableButtons" @bind="userName" @bind:event="oninput" @bind:after="UserNameCheck" size="8" />
+
+<p><span style="white-space: pre-line; color: #ff0000;"><em>@errorMessage</em></span><span style="white-space: pre-line; color: #31AB12;"><em>@successMessage</em></span></p>
+
+@if(userReacognized) {
+    <button type="button" disabled="@disableButtons" @onclick="async () => { await RequestLoadEntries(); }">Reload Sentences</button>
+    <button type="button" disabled="@disableButtons" @onclick="async () => { await UnknownEntriesOnly(); }">Load only Unkown Entries</button>
+    <button type="button" disabled="@disableButtons" @onclick="async () => { await RandomEntries(); }">Load 20 Random Entries</button>
+    <br>
+
+    <form @onsubmit="async () => { await RequestFind(); }" @onsubmit:preventDefault>
+        <br><label><h3>Search in Sentences:</h3></label><br>
+        <input type="text" @bind="searchUserInput" size="60" /><button type="submit" disabled="@disableButtons">Search</button><br>
+    </form>
+
+    <form @onsubmit="async () => { await RequestNewEntry(); }" @onsubmit:preventDefault>
+        <br><label><h3>Add a new Sentence:</h3></label><br>
+        <input type="checkbox" @bind="requestAddMany" /><label> Check to add multiple Items at once</label><br>
+        @if(!requestAddMany) {
+            <input type="text" @bind="newEntryUserInput" size="60" /><button type="submit" disabled="@disableButtons">Add Entry</button><br>
+        } else {
+            <label>Separate Input with a linebreak (Enter) — 50 Inputs max!</label><br>
+            <textarea @bind="newEntryUserInput" rows="6" cols="60" /><button type="submit" disabled="@disableButtons">Add Entries</button><br>
+        }
+    </form>
+    <br>
+
+
+    @if(sentenceEntires.Count >= 0) {
+        foreach(var entry in sentenceEntires) {
+            <details>
+                @if(entry.KnownByUser == true) {
+                    <summary @oncontextmenu="async () => { await RequestChangeKnownByUser(entry.Id); if(!disableButtons) { entry.KnownByUser = false; } }" @oncontextmenu:preventDefault="true" style="background-color: #ffffff "><b>@entry.Text</b></summary>
+                } else {
+                    <summary @oncontextmenu="async () => { await RequestChangeKnownByUser(entry.Id); if(!disableButtons) { entry.KnownByUser = true; } }" @oncontextmenu:preventDefault="true" style="background-color: #FF9A03 "><b>@entry.Text</b></summary>
+                }
+                <p>Tranlsation: @entry.Translation</p>
+                @if(entry.Notes != null) {
+                    <p>Notes: @entry.Notes</p>
+                }
+            </details>
+        }
+    }
+}
+
+@code {
+    List<Sentence> sentenceEntires = new();
+    private bool disableButtons = false;
+    private string? errorMessage, successMessage;
+    private string? newEntryUserInput, searchUserInput;
+    private bool requestAddMany = false;
+    private int? counter;
+    private bool loading = false;
+    private string? userName;
+    private bool userReacognized = false;
+
+
+    protected override async Task OnInitializedAsync() {
+        @if(State.UserName != null && this.userName == null && disableButtons == false) {
+            this.userName = State.UserName;
+            if(this.sentenceEntires.Count < 1 && State.SentenceEntires.Count > 0 && disableButtons == false) {
+                this.sentenceEntires = State.SentenceEntires;
+                userReacognized = true;
+            } else await UserNameCheck();
+        }
+    }
+
+
+    private async Task UserNameCheck() {
+        if(userName == "Sera-db" || userName == "Shaane-db" || userName == "Yuna-db" || userName == "Wendy-db") {
+            State.UserName = userName;
+            await RequestLoadEntries();
+            userReacognized = true;
+        } else userReacognized = false;
+    }
+
+
+    private async Task RequestLoadEntries() {
+        errorMessage = successMessage = null;
+        if(disableButtons) return;
+        disableButtons = true;
+        var result = await SentenceServices.LoadEntries(userName);
+        if(result.Data == null) { errorMessage = result.Error; disableButtons = false; return; }
+        sentenceEntires = result.Data;
+        successMessage = "Successfully loaded Entries for: " + userName;
+        disableButtons = false;
+    }
+
+
+    private async Task RequestFind() {
+        errorMessage = successMessage = null;
+        if(disableButtons) return;
+        disableButtons = true;
+        if(String.IsNullOrWhiteSpace(searchUserInput)) searchUserInput = "";
+        var result = await SentenceServices.FindInDb(searchUserInput, userName);
+        if(result.Data == null) { errorMessage = result.Error; disableButtons = false; return; }
+        sentenceEntires = result.Data;
+        successMessage = "Found Entries.";
+        disableButtons = false;
+    }
+
+    private async Task RequestChangeKnownByUser(int id) {
+        errorMessage = successMessage = null;
+        if(disableButtons) return;
+        disableButtons = true;
+        var result = await SentenceServices.ChangeKnownStatus(id, userName);
+        if(!result.Success) errorMessage = result.Error;
+        disableButtons = false;
+    }
+
+
+
+
+    private async Task UnknownEntriesOnly() {
+        await RequestLoadEntries();
+        //errorMessage = successMessage = aiTestInput = null;
+        if(disableButtons) return;
+        disableButtons = true;
+        int entriesCount = sentenceEntires.Count;
+        try {
+            for(int i = 0; i < entriesCount; i++) {
+                sentenceEntires.RemoveAll(p => p.KnownByUser == true);
+            }
+            successMessage += " and filtered for Unknown Entries only.";
+        } finally {
+            disableButtons = false;
+        }
+    }
+
+    private async Task RandomEntries(int amount = 20) {
+        await RequestLoadEntries();
+        if(disableButtons) return;
+        disableButtons = true;
+        if(amount > sentenceEntires.Count) amount = sentenceEntires.Count;
+        Sentence[] entry = new Sentence[amount];
+        try {
+            for(int i = 0; i < amount; i++) {
+                int random = Random.Shared.Next(0, sentenceEntires.Count);
+                entry[i] = sentenceEntires[random];
+                sentenceEntires.RemoveAt(random);
+            }
+            sentenceEntires.Clear();
+            sentenceEntires.AddRange(entry);
+            successMessage += $" and picked {amount} random Entries.";
+        } finally {
+            disableButtons = false;
+        }
+    }
+
+
+
+    private async Task RequestNewEntry() {
+        errorMessage = successMessage = null;
+        if(disableButtons || String.IsNullOrWhiteSpace(newEntryUserInput)) return;
+        disableButtons = loading = true;
+        var allSentenceEntries = (await SentenceServices.LoadEntries(userName)).Data;
+        if(allSentenceEntries == null) return;
+        List<string> input = new();
+        if(requestAddMany) {
+            string[] split = newEntryUserInput.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if(split.Length > 50) { errorMessage = ("Do not try to add more than 50 Elements at once!"); disableButtons = loading = false; return; }
+            input.AddRange<string>(split);
+        } else {
+            input.Add(newEntryUserInput);
+        }
+        counter = input.Count + 1;
+        try {
+            foreach(var batchOwords in input.Chunk(10)) {
+                counter -= batchOwords.Length;
+                var tasks = batchOwords.Select(p => AI.AddNewSentence(p));
+                var results = await Task.WhenAll(tasks);
+                int i = -1;
+                foreach(var result in results) {
+                    i++;
+                    if(result.Result == null) { errorMessage += ($"Error Input {batchOwords[i]}: Error: {result.Error} \n"); continue; }
+                    Sentence? entryExists = allSentenceEntries.Find(x => (x.Text == result.Result.Text));
+                    if(entryExists != null) { errorMessage += ($"Not added. Entry already exists!\n"); continue; }
+                    if(await SentenceServices.AddEntry(result.Result, userName) is string Error) {
+                        errorMessage += Error;
+                    } else {
+                        successMessage += ($"New Sentence added: {result.Result.Text}. \n");
+                        sentenceEntires.Add(result.Result);
+                        allSentenceEntries.Add(result.Result);
+                        newEntryUserInput = null;
+                    }
+                }
+                StateHasChanged();
+            }
+        } finally {
+            disableButtons = loading = false;
+            counter = null;
+        }
+    }
+
+
+
+
+}

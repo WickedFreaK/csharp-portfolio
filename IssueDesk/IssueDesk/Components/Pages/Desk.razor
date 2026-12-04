@@ -1,0 +1,226 @@
+﻿@page "/desk"
+
+@using static Microsoft.AspNetCore.Components.Web.RenderMode
+@using Microsoft.AspNetCore.Components.Web
+
+@rendermode InteractiveServer
+
+@inject IssueDesk.IssueService IssueService
+
+
+<h2>IssueDesk</h2>
+
+<p><span style="color: #ff0000;"><em>@errorMessage</em></span><span style="color: #31AB12;"><em>@successMessage</em></span></p>
+
+<button type="button" @onclick="async () => { await RequestLoadIssues(null, null, null, null, null); }">Load All Issues</button>
+<button type="button" @onclick="() => { showIssueForm=!showIssueForm; }">New Issue</button><br />
+
+
+<!---------------------------------------------------------------------->
+@if(showIssueForm) {
+    <form @onsubmit="async () => { await RequestPostIssue(); }" @onsubmit:preventDefault>
+        <label>Title</label><br>
+        <input type="text" @bind="newIssueRequest.Title" /><br>
+        <label>Description</label><br>
+        <textarea @bind="newIssueRequest.Description"></textarea><br>
+        <label>Priority</label><br>
+        <select @bind="newIssueRequest.Priority">
+            <option value="@IssuePriority.Normal">Normal</option>
+            <option value="@IssuePriority.Low">Low</option>
+            <option value="@IssuePriority.High">High</option>
+        </select><br>
+        <button type="submit">Create Issue</button>
+    </form>
+
+}
+
+<!---------------------------------------------------------------------->
+@if(issueListPageResponse != null) {
+    <nav aria-label="Page navigation example">
+        <ul class="pagination" style="display: flex; gap: 8px; list-style: none; padding: 0;">
+            @for(int x = 1; x <= issueListPageResponse.PageTotal; x++) {
+                int pageNumber = x;
+                <li class="page-item"><button type="button" @onclick="async () => { await RequestLoadIssues(pageNumber, null, null, null, null); }">@pageNumber</button> </li>
+            }
+        </ul>
+    </nav>
+
+    <h3>Issues</h3>
+
+    <p>@issueListPageResponse.IssueTotal Issues total | @issueListPageResponse.PageTotal Pages total | Showing Page: @issueListPageResponse.CurrentPage Issues: @((issueListPageResponse.CurrentPage * issueListPageResponse.IssuesPerPage) - issueListPageResponse.IssuesPerPage) - @(issueListPageResponse.CurrentPage * issueListPageResponse.IssuesPerPage)</p>
+
+    @foreach(Dto.IssueListResponse issue in issueListPageResponse.Response!) {
+        int id = issue.Id;
+        <div>
+            <h3>#@issue.Id @issue.Title</h3>
+            <p>Status: @issue.Status   Priority: @issue.Priority</p>
+            <button type="button" @onclick="async () => { await RequestOpenIssue(id); }">Open Issue</button> 
+        </div>
+    }
+}
+
+<!---SHOW ISSUE---------------------------------------------------------------------->
+@if(issueResponse != null) {
+    <button type="button" @onclick="async() => { await RequestOpenIssue(issueResponse.Id); }">Reload Issue</button> 
+    <h3># @issueResponse.Id @issueResponse.Title</h3>
+    <h4>Priority:
+        <select @bind="issueResponse.Priority" @bind:after="async () => { await RequestChangeIssuePrio(issueResponse.Id, issueResponse.Priority); }">
+            <option value="@IssuePriority.Normal">Normal</option>
+            <option value="@IssuePriority.Low">Low</option>
+            <option value="@IssuePriority.High">High</option>
+        </select>
+        | Status:
+        <select @bind="@issueResponse.Status" @bind:after="async () => { await RequestChangeIssueStatus(issueResponse.Id, issueResponse.Status); }">
+            <option value="@IssueStatus.Open">Open</option>
+            <option value="@IssueStatus.InProgress">In Progress</option>
+            <option value="@IssueStatus.Closed">Closed</option>
+        </select>      
+    </h4>
+    <p>@issueResponse.Description</p>
+    @foreach(Dto.NoteResponse note in issueResponse.Notes) {
+        <p>@note.Text</p>
+    }
+    <input type="text" @bind="newNoteRequest.Note" /><br />
+    <button type="button" @onclick="async () => { await RequestAddNote(issueResponse.Id); }">Add Note</button><br />
+
+
+    @if(issueResponse.AiSuggestion != null) {
+        <p>Ai Summary: @issueResponse.AiSuggestion.Summary</p>
+        @foreach(String followUpQuestion in issueResponse.AiSuggestion.FollowUpQuestions) {
+            <p>@followUpQuestion</p>
+        }
+        <p>Ai Prio Suggestion: @issueResponse.AiSuggestion.SuggestedPriority</p>
+        <p>Requires Review: @issueResponse.AiSuggestion.NeedsHumanReview</p>
+        <button type="button" @onclick="async () => { await RequestApplyAiSuggestion(issueResponse.Id); }">Apply Ai Prio Suggestion</button> 
+        <button type="button" @onclick="async () => { await RequestDeleteAiSuggestion(issueResponse.Id); }">Discard Ai Suggestion</button><br />
+    } else {
+        if(Program.IsAiOn) {
+            <input type="checkbox" @bind="involveKnowledgebase" /><label>Include Knowledgebase</label>
+            <button type="button" disabled="@disableAiButton" @onclick="async () => { await RequestAiAnalyse(issueResponse.Id, involveKnowledgebase); }">Run through Ai</button>
+            <br />
+        } else {
+            <button type="button">Ai not configured</button><br />
+        }
+    }
+    <button type="button" @onclick=" () => { showDeleteWarningButton = !showDeleteWarningButton; }">Delete Issue</button> 
+    if(showDeleteWarningButton) {
+        <p>This cant be un-done. Are you sure you want to permanently delete the Issue?</p>
+        <button type="button" @onclick="async () => { await RequestDeleteIssue(issueResponse.Id); }" style="background-color: red; color: white;">DELETE ISSUE</button> 
+    }
+}
+<!---------------------------------------------------------------------->
+
+
+
+<!---------------------------------------------------------------------->
+@code {
+    private Dto.IssueListPageResponse? issueListPageResponse;
+    private Dto.IssueResponse? issueResponse;
+    private string? errorMessage, successMessage;
+    private bool showIssueForm = false;
+    private Dto.CreateIssueRequest newIssueRequest = new();
+    private Dto.CreateNoteRequest newNoteRequest = new() { Note = "" };
+    private bool disableAiButton = false;
+    private bool showDeleteWarningButton = false;
+    private bool involveKnowledgebase = true;
+
+
+    private async Task RequestLoadIssues(int? page, int? pageSize, IssueStatus? status, IssuePriority? priority, string? title) {
+        errorMessage = successMessage = null;
+        var (data, error) = await IssueService.GetIssueListAsync(page, pageSize, status, priority, title);
+        if(data == null) { errorMessage = error; return; }
+        issueResponse = null;
+        issueListPageResponse = data;
+    }
+
+    private async Task RequestOpenIssue(int issueId) {
+        errorMessage = successMessage = null;
+        var result = await IssueService.GetIssueResponseByIdAsync(issueId);
+        if(result.Data == null) { errorMessage = result.Error; return; }
+        issueListPageResponse = null;
+        issueResponse = result.Data;
+    } 
+
+    private async Task RequestApplyAiSuggestion(int issueId) {
+        errorMessage = successMessage = null;
+        var result = await IssueService.ApplyAiAnalyseAsync(issueId);
+        if(result.Data == null) { errorMessage = result.Error; return; }
+        issueListPageResponse = null;
+        issueResponse = result.Data;
+        successMessage = ($"Ai Suggestion applied to Issue #{issueResponse.Id}.");
+    }
+
+    private async Task RequestAiAnalyse(int issueId, bool involveKnowledgebase) {
+        errorMessage = successMessage = null;
+        if(disableAiButton) return;
+        disableAiButton = true;
+        try {
+            var result = await IssueService.StartAiAnalyseAsync(issueId, involveKnowledgebase);
+            if(result.Data == null) { errorMessage = result.Error; return; }
+            issueListPageResponse = null;
+            issueResponse = result.Data;
+        }
+        finally {
+            disableAiButton = false;
+        }
+    }
+
+    private async Task RequestPostIssue() {
+        errorMessage = successMessage = null;
+        var result = await IssueService.PostNewIssueAsync(newIssueRequest);
+        if(result.Data == null) { errorMessage = result.Error; return; }
+        showIssueForm = false;
+        newIssueRequest.Title = null; newIssueRequest.Description = null; newIssueRequest.Priority = IssuePriority.Normal;
+        issueListPageResponse = null;
+        issueResponse = result.Data;
+    }
+
+    private async Task RequestAddNote(int issueId) {
+        errorMessage = successMessage = null;
+        var result = await IssueService.AddNoteAsync(issueId, newNoteRequest);
+        if(result.Data == null) { errorMessage = result.Error; return; }
+        issueListPageResponse = null;
+        newNoteRequest.Note = "";
+        issueResponse = result.Data;
+    }
+
+    private async Task RequestDeleteAiSuggestion(int issueId) {
+        errorMessage = successMessage = null;
+        var result = await IssueService.DeleteAiAlanyseAsync(issueId);
+        if(result.Success == false) { errorMessage = result.Error; return; }
+        await RequestOpenIssue(issueId);
+        successMessage = ($"Ai Suggestion discarded for Issue #{issueId}.");
+    }
+
+    private async Task RequestChangeIssuePrio(int issueId, IssuePriority prio) {
+        errorMessage = successMessage = null;
+        Dto.ChangePriorityRequest newPrio = new() { Priority = prio };
+        var result = await IssueService.ChangeIssuePriorityAsync(issueId, newPrio);
+        if(result.Data == null) { errorMessage = result.Error; return; }
+        issueListPageResponse = null;
+        issueResponse = result.Data;
+        successMessage = ($"Priority Issue #{issueResponse.Id} changed to: {prio}.");
+    }
+
+    private async Task RequestChangeIssueStatus(int issueId, IssueStatus status) {
+        errorMessage = successMessage = null;
+        Dto.ChangeStatusRequest newStatus = new() { Status = status };
+        var result = await IssueService.ChangeIssueStatusAsync(issueId, newStatus);
+        if(result.Data == null) { errorMessage = result.Error; return; }
+        issueListPageResponse = null;
+        issueResponse = result.Data;
+        successMessage = ($"Status Issue #{issueResponse.Id} changed to: {status}.");
+    }
+
+    private async Task RequestDeleteIssue(int issueId) {
+        errorMessage = successMessage = null;
+        var result = await IssueService.DeleteIssueAsync(issueId);
+        if(result.Success == false) { errorMessage = result.Error; return; }
+        issueResponse = null;
+        showDeleteWarningButton = false;
+        successMessage = ($"Issue #{issueId} permanently deleted.");
+    }
+
+
+
+}

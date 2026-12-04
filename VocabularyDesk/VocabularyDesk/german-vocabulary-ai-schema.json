@@ -1,0 +1,293 @@
+{
+  "title": "JSON Schema for German Vocabulary Entry by GPT",
+  "type": "object",
+  "properties": {
+    "Entry": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "Type": {
+              "type": "string",
+              "enum": [ "Noun" ]
+            },
+            "Lemma": {
+              "type": "string",
+              "description": "German dictionary form; for nouns omit the article; for expressions use the complete expression."
+            },
+            "Meaning": {
+              "type": "string",
+              "description": "Concise English meaning appropriate to the input."
+            },
+            "Gender": {
+              "type": [ "string", "null" ],
+              "enum": [ "Masculine", "Feminine", "Neuter", null ],
+              "description": "Grammatical gender of the singular noun; null for plural-only nouns."
+            },
+            "Plurals": {
+              "type": "array",
+              "description": "All common plural variants; empty for uncountable or plural-only nouns. Each becomes a WordForm of type Plural.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "Value": {
+                    "type": "string",
+                    "description": "Plural form without an article."
+                  },
+                  "Notes": {
+                    "type": [ "string", "null" ],
+                    "description": "Distinction between plural variants, or null."
+                  }
+                },
+                "required": [ "Value", "Notes" ],
+                "additionalProperties": false
+              }
+            },
+            "Example": {
+              "type": [ "string", "null" ],
+              "description": "A natural German example sentence or null if not applicable."
+            },
+            "Notes": {
+              "type": [ "string", "null" ],
+              "description": "Important usage or grammar information not covered by the fields; otherwise null."
+            },
+            "KnownByUser": {
+              "type": [ "boolean" ],
+              "description": "The user will mark the Entry later. Default true."
+            }
+          },
+          "required": [ "Type", "Lemma", "Meaning", "Gender", "Plurals", "Example", "Notes", "KnownByUser" ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Type": {
+              "type": "string",
+              "enum": [ "Verb" ]
+            },
+            "Lemma": {
+              "type": "string",
+              "description": "German dictionary form; for nouns omit the article; for expressions use the complete expression."
+            },
+            "Meaning": {
+              "type": "string",
+              "description": "Concise English meaning appropriate to the input."
+            },
+            "Present": {
+              "type": "object",
+              "properties": {
+                "Ich": {
+                  "type": [ "string", "null" ],
+                  "description": "Conjugated present-tense form without subject pronoun; null if this person is not normally used."
+                },
+                "Du": {
+                  "type": [ "string", "null" ],
+                  "description": "Conjugated present-tense form without subject pronoun; null if this person is not normally used."
+                },
+                "ErSieEs": {
+                  "type": [ "string", "null" ],
+                  "description": "Conjugated present-tense form without subject pronoun; null if this person is not normally used."
+                },
+                "Wir": {
+                  "type": [ "string", "null" ],
+                  "description": "Conjugated present-tense form without subject pronoun; null if this person is not normally used."
+                },
+                "Ihr": {
+                  "type": [ "string", "null" ],
+                  "description": "Conjugated present-tense form without subject pronoun; null if this person is not normally used."
+                },
+                "SiePlural": {
+                  "type": [ "string", "null" ],
+                  "description": "Conjugated present-tense form without subject pronoun; null if this person is not normally used."
+                }
+              },
+              "required": [ "Ich", "Du", "ErSieEs", "Wir", "Ihr", "SiePlural" ],
+              "additionalProperties": false
+            },
+            "PreteriteErSieEs": {
+              "type": [ "string", "null" ],
+              "description": "Präteritum, third-person singular, without subject pronoun; null if not applicable."
+            },
+            "PerfectErSieEs": {
+              "type": [ "string", "null" ],
+              "description": "Perfekt, third-person singular: include haben/sein and participle, e.g. hat gekocht; null if not applicable."
+            },
+            "Features": {
+              "type": "array",
+              "description": "Special grammatical properties. Return [] if none. Do not invent irrelevant features.",
+              "items": {
+                "type": "string",
+                "enum": [ "Separable", "Inseparable", "Irregular", "Reflexive", "Impersonal" ]
+              }
+            },
+            "Example": {
+              "type": [ "string", "null" ],
+              "description": "A natural German example sentence or null if not applicable."
+            },
+            "Notes": {
+              "type": [ "string", "null" ],
+              "description": "Important usage or grammar information not covered by the fields; otherwise null."
+            },
+            "KnownByUser": {
+              "type": [ "boolean" ],
+              "description": "The user will mark the Entry later. Default true."
+            }
+          },
+          "required": [ "Type", "Lemma", "Meaning", "Present", "PreteriteErSieEs", "PerfectErSieEs", "Features", "Example", "Notes", "KnownByUser" ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Type": {
+              "type": "string",
+              "enum": [ "Adjective" ]
+            },
+            "Lemma": {
+              "type": "string",
+              "description": "German dictionary form; for nouns omit the article; for expressions use the complete expression."
+            },
+            "Meaning": {
+              "type": "string",
+              "description": "Concise English meaning appropriate to the input."
+            },
+            "Comparative": {
+              "type": [ "string", "null" ],
+              "description": "Comparative e.g. besser; null if adjective is not normally gradable."
+            },
+            "Superlative": {
+              "type": [ "string", "null" ],
+              "description": "Superlative e.g. am besten; null if adjective is not normally gradable."
+            },
+            "Features": {
+              "type": "array",
+              "description": "Use Irregular when comparison is irregular, otherwise [].",
+              "items": {
+                "type": "string",
+                "enum": [ "Irregular" ]
+              }
+            },
+            "Example": {
+              "type": [ "string", "null" ],
+              "description": "A natural German example sentence or null if not applicable."
+            },
+            "Notes": {
+              "type": [ "string", "null" ],
+              "description": "Important usage or grammar information not covered by the fields; otherwise null."
+            },
+            "KnownByUser": {
+              "type": [ "boolean" ],
+              "description": "The user will mark the Entry later. Default true."
+            }
+          },
+          "required": [ "Type", "Lemma", "Meaning", "Comparative", "Superlative", "Features", "Example", "Notes", "KnownByUser" ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Type": {
+              "type": "string",
+              "enum": [ "Adverb" ]
+            },
+            "Lemma": {
+              "type": "string",
+              "description": "German dictionary form; for nouns omit the article; for expressions use the complete expression."
+            },
+            "Meaning": {
+              "type": "string",
+              "description": "Concise English meaning appropriate to the input."
+            },
+            "Example": {
+              "type": [ "string", "null" ],
+              "description": "A natural German example sentence or null if not applicable."
+            },
+            "Notes": {
+              "type": [ "string", "null" ],
+              "description": "Important usage or grammar information not covered by the fields; otherwise null."
+            },
+            "KnownByUser": {
+              "type": [ "boolean" ],
+              "description": "The user will mark the Entry later. Default true."
+            }
+          },
+          "required": [ "Type", "Lemma", "Meaning", "Example", "Notes", "KnownByUser" ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Type": {
+              "type": "string",
+              "enum": [ "Expression" ]
+            },
+            "Lemma": {
+              "type": "string",
+              "description": "German dictionary form; for nouns omit the article; for expressions use the complete expression."
+            },
+            "Meaning": {
+              "type": "string",
+              "description": "Concise English meaning appropriate to the input."
+            },
+            "Features": {
+              "type": "array",
+              "description": "Relevant grammatical features of the expression, otherwise [].",
+              "items": {
+                "type": "string",
+                "enum": [ "Separable", "Inseparable", "Irregular", "Reflexive", "Impersonal" ]
+              }
+            },
+            "Example": {
+              "type": [ "string", "null" ],
+              "description": "A natural German example sentence or null if not applicable."
+            },
+            "Notes": {
+              "type": [ "string", "null" ],
+              "description": "Important usage or grammar information not covered by the fields; otherwise null."
+            },
+            "KnownByUser": {
+              "type": [ "boolean" ],
+              "description": "The user will mark the Entry later. Default true."
+            }
+          },
+          "required": [ "Type", "Lemma", "Meaning", "Features", "Example", "Notes", "KnownByUser" ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "Type": {
+              "type": "string",
+              "enum": [ "Other" ]
+            },
+            "Lemma": {
+              "type": "string",
+              "description": "German dictionary form; for nouns omit the article; for expressions use the complete expression."
+            },
+            "Meaning": {
+              "type": "string",
+              "description": "Concise English meaning appropriate to the input."
+            },
+            "Example": {
+              "type": [ "string", "null" ],
+              "description": "A natural German example sentence or null if not applicable."
+            },
+            "Notes": {
+              "type": [ "string", "null" ],
+              "description": "Important usage or grammar information not covered by the fields; otherwise null."
+            },
+            "KnownByUser": {
+              "type": [ "boolean" ],
+              "description": "The user will mark the Entry later. Default true."
+            }
+          },
+          "required": [ "Type", "Lemma", "Meaning", "Example", "Notes", "KnownByUser" ],
+          "additionalProperties": false
+        }
+      ]
+    }
+  },
+  "required": [ "Entry" ],
+  "additionalProperties": false
+}
